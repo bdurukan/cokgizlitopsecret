@@ -117,16 +117,14 @@ const catalog = {
   }) =>
     `No model is set yet. Choose one:
 
-  Tauric's AI and data          ${app} key tauric
-                                ${getOne()}
   Your ChatGPT plan             ${app} login chatgpt
   An API key                    ${app} key ${providers.join("|")},
                                 or its variable in the environment, such as OPENAI_API_KEY
   An OpenAI-compatible server   set ${baseUrlVar} and ${modelVar} (the model as the server names it),
                                 and if the server needs a key: ${app} key model
 
-A Tauric API key also brings filings, statements, news and more. Without one, prices come from Yahoo and
-event odds from Polymarket; the rest is not available.
+Market data needs no key: it is read on this computer from public sources (Yahoo, SEC EDGAR, FRED, the
+ECB and Polymarket).
 `,
 
   // ChatGPT sign-in commands
@@ -191,6 +189,10 @@ event odds from Polymarket; the rest is not available.
     `Turn it ${to} with: ${app} sync ${to}`,
   "sync.sayWhich": ({ app }: { app: string }) => `Usage: ${app} sync on|off|status`,
   "sync.onWithoutKey": () => "Sync is on, but there is no Tauric API key, so nothing is copied.",
+  "sync.localOnly": () =>
+    "This edition keeps every session on this computer only: there is no sync, and nothing is sent to any account.",
+  "cli.localUpdate": () =>
+    "This local edition does not update itself and never contacts a release server. To update it, pull the new version of its source and build it again.",
 
   // The terminal app
   "app.placeholder": () => "Ask about a company, a market or a filing",
@@ -339,7 +341,7 @@ event odds from Polymarket; the rest is not available.
   "app.queuedMore": ({ count }: { count: number }) => `+${count} more queued`,
   "app.queuePaused": () => "Queue paused: Enter sends the next one, Up takes it back",
   "app.dataTauric": () => "Tauric Research",
-  "app.dataYahoo": () => "Yahoo prices only",
+  "app.dataYahoo": () => "local data: Yahoo, SEC EDGAR, FRED",
   "app.interrupted": () => "This question did not finish: the session ended while it ran.",
   "app.stoppedUnexpectedly": ({ reason }: { reason: string }) => `The run stopped unexpectedly: ${reason}`,
   "app.stoppedAtLimit": ({ cap }: { cap: string }) => `stopped at its ${CAP_WORDS[cap] ?? cap} limit`,
@@ -873,7 +875,6 @@ export function message<K extends MessageKey>(key: K, ...params: Params<K>): str
 
 /** Each provider as people see it named. */
 export const PROVIDER_LABELS = {
-  tauric: "Tauric",
   chatgpt: "ChatGPT plan",
   openai: "OpenAI",
   anthropic: "Anthropic",
@@ -895,17 +896,15 @@ function usage(app: string): string {
     ['-p "question"', "answer one question and print the answer"],
     ['-p "question" --json', "print every event as a JSON line instead"],
     ["--continue", "continue the latest session (with -p too)"],
-    ["--resume <id>", "continue a session, here or in your Tauric account (with -p too)"],
+    ["--resume <id>", "continue a session (with -p too)"],
     ["--limit key=value", "set a limit for this run, such as question.time=20m (repeatable)"],
-    ["sessions", "list sessions, newest first, with those in your Tauric account when sync is on"],
-    ["sessions delete <id> [--yes]", "delete a session (and its copy in your Tauric account)"],
-    ["sync on|off|status", "sync sessions with your Tauric account"],
-    ["key <name>", "store a key: tauric, model (a server's), or a provider's (typed hidden, or piped in)"],
+    ["sessions", "list sessions, newest first"],
+    ["sessions delete <id> [--yes]", "delete a session"],
+    ["key <name>", "store a key: model (a server's), or a provider's (typed hidden, or piped in)"],
     ["--model provider/id", "use this model for this run"],
     ["--reasoning level", "how hard the model reasons this run: none to max"],
     ["login chatgpt", "use your ChatGPT plan's models (prints an address to open)"],
     ["logout chatgpt", "sign out of ChatGPT"],
-    ["update", "update to the newest release"],
   ];
   const width = Math.max(...commands.map(([command]) => `${app} ${command}`.trimEnd().length)) + 2;
   const lines = commands.map(([command, what]) => `  ${`${app} ${command}`.trimEnd().padEnd(width)}${what}`);

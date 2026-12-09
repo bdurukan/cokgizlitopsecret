@@ -29,7 +29,6 @@ export {
   modelReplayKey,
   resolveContextWindow,
   routeOf,
-  tauricSessions,
 } from "./factory.js";
 export { allSessions, download, isHere } from "./restore.js";
 export {

@@ -42,8 +42,7 @@ export function switchingActions<Next>(saved: SetupActions, session: Switching<N
     async saveKey(name, key) {
       await saved.saveKey(name, key);
       const { provider } = session.current();
-      if (name === "tauric" || name === provider || (name === "model" && provider === "openai-compatible"))
-        await reconnect();
+      if (name === provider || (name === "model" && provider === "openai-compatible")) await reconnect();
     },
     // A server saved is the model from here on, as a model chosen is.
     // The conversation goes only to the address given: one the environment names in its place is not used.

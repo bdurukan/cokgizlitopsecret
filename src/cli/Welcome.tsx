@@ -2,21 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * The welcome block, the scrollback's first: the mark beside two lines (the name and version, the model
- * and data); then an announcement, if any (news, or where to get a key), a line of examples and a line of keys. Left-aligned at the gutter, and
+ * and data); then an announcement, if any (news), a line of examples and a line of keys. Left-aligned at the gutter, and
  * written once like any finished block. A narrow window keeps the text and drops the mark.
  */
 import { Box, Text } from "ink";
 import stringWidth from "string-width";
 import { APP_TITLE, message, printable } from "../contracts/index.js";
-import { hyperlink, SIGN_UP, SITE } from "./links.js";
+import { hyperlink, SITE } from "./links.js";
 import { SEPARATOR } from "./rows.js";
 import { useRoles, useTheme } from "./theme-context.js";
-
-/** Where to get a Tauric API key, its address a hyperlink. */
-function keyAsk(unicode: boolean): string {
-  const [before = "", after = ""] = message("app.getKey").split(SIGN_UP.text);
-  return `${before}${hyperlink(SIGN_UP.text, SIGN_UP.url, unicode)}${after}`;
-}
 
 /** Below this many columns the mark is left out. */
 const WELCOME_MARK_COLUMNS = 60;
@@ -93,12 +87,8 @@ export function Welcome({
       ) : null}
     </Text>,
   ];
-  // With a key, the news (what is new, or a newer release); without one, where to get a key.
-  const announcement = keyed
-    ? news
-      ? [printable(news)]
-      : undefined
-    : [keyAsk(unicode), message("app.addKey")];
+  // The news: what is new, when there is any. Market data needs no key here.
+  const announcement = news ? [printable(news)] : undefined;
   // Beside the mark, each line on its row and the other rows blank, so the block is as tall as the mark.
   const beside = MARK.map(
     (_, row) =>

@@ -106,7 +106,12 @@ export function macroSeriesTool(macro: MacroSeries) {
         const search = await macro.search(series, { signal });
         const found = search.data;
         const wanted = series.toLowerCase();
-        const exact = found.filter((meta) => meta.name.toLowerCase() === wanted || bare(meta.key) === wanted);
+        const exact = found.filter(
+          (meta) =>
+            meta.name.toLowerCase() === wanted ||
+            bare(meta.key) === wanted ||
+            (meta.aliases ?? []).includes(wanted),
+        );
         // Only an exact name or key is certain; a lone fuzzy result is offered, not assumed.
         const chosen = exact.length === 1 ? exact[0] : undefined;
         if (!found.length)

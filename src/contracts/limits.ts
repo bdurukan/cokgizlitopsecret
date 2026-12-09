@@ -11,7 +11,8 @@
  */
 /** Requests to services: how long one may take. */
 export const REQUEST_MS = {
-  tauric: 30_000,
+  /** The local sources read over plain HTTP: SEC EDGAR, FRED, the ECB. */
+  local: 30_000,
   polymarket: 10_000,
   /** Yahoo, every request including its cookie set-up and the answer's body. */
   yahoo: 30_000,
@@ -28,7 +29,7 @@ export const REQUEST_MS = {
   runtimeDownload: 300_000,
 } as const;
 
-/** Bytes of one answer read from Tauric or Polymarket; a longer answer is the source being unavailable. */
+/** Bytes of one answer read from a source over plain HTTP; a longer answer is the source being unavailable. */
 export const ANSWER_BYTES = 16_777_216;
 
 /** Model steps and their output. */
@@ -62,8 +63,6 @@ export const CALLS = {
   resultChars: 12_000,
   /** Intraday bars one price_history page asks for: the most the source serves at once. */
   intradayBars: 100,
-  /** Days of daily bars, both ends counted, one Tauric request serves at most; a longer window is read in pieces. */
-  dailyWindowDays: 366,
   /** Pages of 25 companies a sector screen reads at most: 500 companies, the largest sector. */
   screenPages: 20,
   textChars: 10_000,

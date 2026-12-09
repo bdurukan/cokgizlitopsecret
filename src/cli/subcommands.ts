@@ -14,16 +14,13 @@ import {
   type Paths,
   saveCredential,
   saveModel,
-  saveSync,
 } from "../config/index.js";
-import { APP_NAME, errorText, type HostedProvider, message, VERSION } from "../contracts/index.js";
-import { allSessions, chatgptAuth, deleteSession, SessionError, tauricSessions } from "../engine/index.js";
+import { APP_NAME, errorText, type HostedProvider, message } from "../contracts/index.js";
+import { allSessions, chatgptAuth, deleteSession, SessionError } from "../engine/index.js";
 import { EXIT } from "../headless/run.js";
 import { EXIT_USAGE, USAGE } from "./args.js";
 import { homePath, print, toErr, toOut } from "./output.js";
 import { hiddenLines, InputCancelledError, readHidden, readPiped } from "./secret.js";
-import { selfUpdate, updateReport } from "./self-update.js";
-import { releaseLookup } from "./updates.js";
 
 /** Sign in with ChatGPT, then use the plan's model (the one named, or the plan's first). */
 export async function loginChatGPT(wanted: string | undefined, paths: Paths): Promise<number> {
@@ -73,34 +70,9 @@ export async function logoutChatGPT(paths: Paths): Promise<number> {
   return print(message(result === "revoked" ? "chatgpt.signedOut" : "chatgpt.signedOutUnconfirmed"));
 }
 
-export async function sync(choice: string | undefined, paths: Paths): Promise<number> {
-  if (choice === "on" || choice === "off") {
-    const path = await saveSync(choice === "on", paths);
-    const effective = (await loadSettings(process.env, { paths })).sync ? "on" : "off";
-    if (effective !== choice) {
-      return print(message("sync.setButOverridden", { choice, path, variable: ENV.sync, effective }));
-    }
-    return print(
-      choice === "on"
-        ? `${message("sync.isOn", { path })}\n\n${message("sync.sends")}`
-        : message("sync.isOff", { path }),
-    );
-  }
-  if (choice === "status" || choice === undefined) {
-    const settings = await loadSettings(process.env, { paths });
-    const state = !settings.syncAsked
-      ? "unset"
-      : settings.sync
-        ? settings.tauricKey
-          ? "on"
-          : "onWithoutKey"
-        : "off";
-    return print(
-      `${message("sync.status", { state })}\n\n${message("sync.sends")}\n\n${message("sync.turnItWith", { app: APP_NAME, to: settings.sync ? "off" : "on" })}`,
-    );
-  }
-  toErr(`${message("sync.sayWhich", { app: APP_NAME })}\n\n${USAGE}\n`);
-  return EXIT_USAGE;
+/** Sync is not part of this local edition: sessions stay on this computer. */
+export async function sync(_choice: string | undefined, _paths: Paths): Promise<number> {
+  return print(message("sync.localOnly"));
 }
 
 /** Delete session `id`, here and (when sync is on) from the account; asks first at a terminal unless `yes`. */
@@ -110,7 +82,9 @@ export async function deleteCommand(id: string | undefined, yes: boolean, paths:
     return EXIT_USAGE;
   }
   const settings = await loadSettings(process.env, { paths });
-  const remote = settings.sync && settings.tauricKey ? tauricSessions(settings.tauricKey) : undefined;
+  void settings;
+  // Sessions are kept on this computer only.
+  const remote = undefined;
   if (!yes) {
     if (!process.stdin.isTTY) {
       toErr(`${message("cli.deleteNeedsYes")}\n`);
@@ -140,9 +114,7 @@ export async function sessions(extra: string | undefined, paths: Paths): Promise
     toErr(`${message("cli.unexpectedArgument", { argument: extra })}\n\n${USAGE}\n`);
     return EXIT_USAGE;
   }
-  const settings = await loadSettings(process.env, { paths });
-  const remote = settings.sync && settings.tauricKey ? tauricSessions(settings.tauricKey) : undefined;
-  const { sessions: listed, problem } = await allSessions(paths.home, remote);
+  const { sessions: listed, problem } = await allSessions(paths.home, undefined);
   if (problem) toErr(`${message("cli.warning", { problem })}\n`);
   if (!listed.length) return print(message("cli.noSessions"));
   const lines = listed.map((s) => {
@@ -189,17 +161,7 @@ export async function storeKey(name: string | undefined, paths: Paths): Promise<
   }
 }
 
-/** Replace this executable with the newest release (see self-update.ts). */
-export async function update(paths: Paths): Promise<number> {
-  const report = await updateReport(() =>
-    selfUpdate({
-      execPath: process.execPath,
-      current: VERSION,
-      lookup: releaseLookup(),
-      lockPath: paths.updateLock,
-    }),
-  );
-  if (!report.failed) return print(report.text);
-  toErr(`${report.text}\n`);
-  return 1;
+/** This local edition does not replace itself: a newer copy is built from its source. */
+export async function update(_paths: Paths): Promise<number> {
+  return print(message("cli.localUpdate"));
 }

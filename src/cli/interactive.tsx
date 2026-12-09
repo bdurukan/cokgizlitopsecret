@@ -128,7 +128,7 @@ export async function openChat(wiring: ChatWiring): Promise<OpenChat> {
   };
   // One slot under the header: what's new in this version (once), else a newer release.
   const news = await welcomeNews({
-    keyed: Boolean(settings.tauricKey),
+    keyed: false,
     resumed: wiring.resumed,
     updateNotice: wiring.updateNotice,
     version: VERSION,
@@ -204,7 +204,7 @@ export async function openChat(wiring: ChatWiring): Promise<OpenChat> {
 /** The session as `/status` and the header describe it. */
 function sessionInfo(
   session: Session,
-  settings: Settings,
+  _settings: Settings,
   { model, context }: RunsOn,
   catalog: Catalog | undefined,
 ): SessionInfo {
@@ -214,8 +214,8 @@ function sessionInfo(
     provider: model.provider,
     contextWindow: context.window,
     session: session.id,
-    data: message(settings.tauricKey ? "app.dataTauric" : "app.dataYahoo"),
-    tauricKey: Boolean(settings.tauricKey),
+    data: message("app.dataYahoo"),
+    tauricKey: false,
     ...(catalog
       ? (() => {
           // Whether each is offered depends on the data this session's sources serve.
@@ -235,15 +235,7 @@ function sessionInfo(
           };
         })()
       : {}),
-    sync: message("app.syncState", {
-      state: !settings.syncAsked
-        ? "unset"
-        : !settings.sync
-          ? "off"
-          : settings.tauricKey
-            ? "on"
-            : "onWithoutKey",
-    }),
+    sync: message("app.syncState", { state: "off" }),
   };
 }
 

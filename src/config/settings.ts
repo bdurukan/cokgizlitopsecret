@@ -58,7 +58,6 @@ type ServerFields = { [K in keyof typeof serverFields]?: z.infer<(typeof serverF
 
 /** The settings a provider block may hold: a server's for the compatible provider, a window for any. */
 const providerFields: Record<ProviderId, Record<string, z.ZodType>> = {
-  tauric: { contextWindow },
   chatgpt: { contextWindow },
   "openai-compatible": serverFields,
   openai: { contextWindow },
@@ -86,11 +85,14 @@ export type Settings = {
    * environment variable, or the config file; undefined when none was.
    */
   namedBy?: string;
-  tauricKey?: string;
-  /** Whether sessions are copied to Tauric. Off unless set on; an unreadable value is off. */
-  sync: boolean;
-  /** Whether sync was set at all (on or off); until it is, an interactive run asks. */
-  syncAsked: boolean;
+  /** The name sent to SEC EDGAR with each request, when one is set. */
+  secUserAgent?: string;
+  /** A FRED API key, when one is set (optional). */
+  fredKey?: string;
+  /** Sessions stay on this computer: there is nowhere to copy them, so sync is always off. */
+  sync: false;
+  /** Never asked: there is no sync to ask about. */
+  syncAsked: true;
   /** Every key found, whichever one is used: the credentials the app holds, scrubbed from model errors. */
   keys: string[];
   /** Where each key used was found: its environment variable, or "stored" (no values). */
@@ -155,8 +157,8 @@ export async function loadSettings(
       return [provider, credentials[provider]];
     }),
   ) as { [P in HostedProvider]?: string };
-  // Tauric's key serves its data as well as its model.
-  const tauricKey = hostedKeys.tauric;
+  const secUserAgent = fromEnv(ENV.secUserAgent);
+  const fredKey = fromEnv(ENV.fredKey);
 
   // "provider-default" leaves it to the provider, over a level the file sets.
   const reasoningSetting = flags.reasoning ?? file.reasoning;
@@ -258,20 +260,12 @@ export async function loadSettings(
       };
     }
   }
-  // Sync uploads sessions, so it is on only when a setting says exactly "on"; anything else is off.
-  // A variable that is set decides, even when empty (then off).
-  const syncFromEnv = env[ENV.sync] !== undefined;
-  const syncSetting = syncFromEnv ? env[ENV.sync] : file.sync;
-  if (syncSetting !== undefined && syncSetting !== "" && syncSetting !== "on" && syncSetting !== "off") {
-    problems.push(message("config.badSync", { where: syncFromEnv ? ENV.sync : CONFIG_FILE }));
-  }
-  const sync = syncSetting === "on";
-  const syncAsked = syncFromEnv || file.sync === "on" || file.sync === "off";
   // Every key found, also those another one shadows.
   const keys = [
     ...new Set(
       [
         env[ENV.modelKey],
+        env[ENV.fredKey],
         ...Object.values(KEY_VARS).flatMap((names) => names.map((name) => env[name])),
         ...Object.values(credentials),
       ]
@@ -300,9 +294,10 @@ export async function loadSettings(
         : file.modelNamed
           ? { namedBy: CONFIG_FILE }
           : {}),
-    ...(tauricKey ? { tauricKey } : {}),
-    sync,
-    syncAsked,
+    ...(secUserAgent ? { secUserAgent } : {}),
+    ...(fredKey ? { fredKey } : {}),
+    sync: false,
+    syncAsked: true,
     keys,
     keyFrom,
     limits: resolved.limits,

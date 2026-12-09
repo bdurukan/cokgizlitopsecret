@@ -28,9 +28,7 @@ import {
   chatgptAuth,
   createEngine,
   dataToolNames,
-  download,
   type EngineBuilder,
-  isHere,
   listSessions,
   loadCatalog,
   modelReplayKey,
@@ -40,7 +38,6 @@ import {
   type SyncSetup,
   savedRoute,
   sendPendingDeletions,
-  tauricSessions,
 } from "../engine/index.js";
 import { EXIT, runHeadless } from "../headless/run.js";
 import { type Args, EXIT_USAGE, misuseOf, parse, USAGE } from "./args.js";
@@ -133,23 +130,8 @@ async function main(argv: string[]): Promise<number> {
   // A resumed session runs on the model it ran on, unless one is given now; its key is the one found now.
   const resuming =
     values.resume ?? (values.continue ? (await listSessions(paths.home, { limit: 1 }))[0]?.id : undefined);
-  // A session named that is only in the Tauric account is copied here first (sync on, with a key), so it
-  // opens on its own route as any session here does.
-  let copied = false;
-  if (values.resume !== undefined && !(await isHere(paths.home, values.resume))) {
-    const saved = await loadSettings(process.env, { paths });
-    if (saved.sync && saved.tauricKey) {
-      try {
-        copied =
-          (await download(paths.home, values.resume, tauricSessions(saved.tauricKey))) === "downloaded";
-      } catch (error) {
-        toErr(
-          `${error instanceof SessionError ? error.message : message("sync.copyFailed", { reason: errorText(error) })}\n`,
-        );
-        return 1;
-      }
-    }
-  }
+  // Sessions live on this computer only: none is copied from anywhere.
+  const copied = false;
   const startupDeps: StartupDeps = {
     load: (given) => loadSettings(process.env, { limits: flags.layer, flags: given, paths }),
     signedIn: () =>
@@ -242,12 +224,6 @@ async function main(argv: string[]): Promise<number> {
 
   // Every key found; one stored during the session (/login) joins it, so a model error never shows it either.
   const liveKeys = [...settings.keys];
-  /** How a session on `model` is copied to the Tauric account of `key`, while sync stays on. */
-  const syncTo = (key: string, model: ModelRoute): SyncSetup => ({
-    remote: tauricSessions(key),
-    metadata: { client: APP_NAME, version: VERSION, model: model.model },
-    stillOn: async () => (await loadSettings(process.env, { paths })).sync,
-  });
   /** What a session on `chosen`'s model runs with: its engine, its window, and where it is copied. */
   const runOn = async (chosen: Settings & { model: ModelRoute }): Promise<RunsOn> => {
     const { model } = chosen;
@@ -256,7 +232,8 @@ async function main(argv: string[]): Promise<number> {
       createEngine({
         model,
         limits: chosen.limits,
-        ...(chosen.tauricKey ? { tauricKey: chosen.tauricKey } : {}),
+        ...(chosen.secUserAgent ? { secUserAgent: chosen.secUserAgent } : {}),
+        ...(chosen.fredKey ? { fredKey: chosen.fredKey } : {}),
         version: VERSION,
         contextWindow: context.window,
         modelLimits: {
@@ -271,8 +248,8 @@ async function main(argv: string[]): Promise<number> {
         ...(catalog ? { catalog } : {}),
         ...init,
       });
-    // Sessions are copied to Tauric only when sync is on, and never without a Tauric key.
-    const sync = chosen.sync && chosen.tauricKey ? syncTo(chosen.tauricKey, model) : undefined;
+    // Sessions stay on this computer: nothing is copied anywhere.
+    const sync: SyncSetup | undefined = undefined;
     return { model, context, build, sync };
   };
   const first = await runOn({ ...settings, model: settings.model });
@@ -289,7 +266,6 @@ async function main(argv: string[]): Promise<number> {
       : controls.notice
         ? controls.notice(problem)
         : early.push(problem);
-  if (settings.sync && !settings.tauricKey) report(message("sync.onWithoutKey"));
   // Said as what happened, not as a problem.
   if (copied) {
     if (headless) toErr(`${message("app.copiedFromAccount")}\n`);
@@ -380,7 +356,6 @@ async function main(argv: string[]): Promise<number> {
       }
     }
     host = new SessionHost(session);
-    const unasked = settings.syncAsked ? undefined : settings.tauricKey;
     const chat = await openChat({
       host,
       paths,
@@ -398,8 +373,8 @@ async function main(argv: string[]): Promise<number> {
       early,
       resumed,
       updateNotice: updateNotice,
-      // Sync has no default: with a Tauric key, the app asks once (a headless run has no one to ask).
-      syncOffer: unasked ? { setupFor: (model: ModelRoute) => syncTo(unasked, model) } : undefined,
+      // There is no sync to offer: sessions stay on this computer.
+      syncOffer: undefined,
     });
     // Ctrl+C at the keyboard reaches the app as input; a SIGINT sent from outside takes the same path.
     const onSignal = () => controls.interrupt?.();

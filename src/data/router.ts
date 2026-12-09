@@ -45,7 +45,6 @@ export const CAPABILITY_LABELS: { readonly [Name in Capability]: string } = {
   profiles: "Company profiles",
   ownership: "Insider and institutional ownership",
   corporateActions: "Corporate actions",
-  syntheses: "Tauric AI's research",
   crossSections: "Sector screens",
   technicals: "Technical indicators",
   macroSeries: "Macro series",

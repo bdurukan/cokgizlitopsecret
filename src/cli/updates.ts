@@ -7,7 +7,7 @@
 import { promises as fs, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import semver from "semver";
-import { ENV, RELEASE_URL, writeAtomic } from "../config/index.js";
+import { RELEASE_URL, writeAtomic } from "../config/index.js";
 import { message } from "../contracts/index.js";
 import { REQUEST_MS, UPDATES } from "../contracts/limits.js";
 
@@ -17,11 +17,12 @@ import { REQUEST_MS, UPDATES } from "../contracts/limits.js";
  */
 export type UpdateSource = { url: string; latest(signal: AbortSignal): Promise<string | undefined> };
 
-/** The source to use: the public repository's latest release; none when opted out. */
-export function updateSource(env: NodeJS.ProcessEnv = process.env): UpdateSource | undefined {
-  if (env[ENV.noUpdateCheck]) return undefined;
-  const lookup = releaseLookup();
-  return lookup ? githubLatest(lookup.url, lookup.asset) : undefined;
+/**
+ * The source to use: none. This local edition never asks the network for a newer release (an upstream
+ * release would replace it with the edition that needs a Tauric account).
+ */
+export function updateSource(_env: NodeJS.ProcessEnv = process.env): UpdateSource | undefined {
+  return undefined;
 }
 
 /** Where the latest release is read and this platform's file in it; none for a platform no release is built for. */

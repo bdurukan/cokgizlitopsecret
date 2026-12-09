@@ -163,19 +163,15 @@ function reasoningOptions(provider: ProviderId, model: string): PickerOption[] {
 }
 
 /**
- * Ask for a key for `name` and save it; BACK leaves it unsaved. A Tauric key asked for after another
- * provider was chosen is asked for its data.
+ * Ask for a key for `name` and save it; BACK leaves it unsaved.
  */
 async function askKey(
   ui: FormUI,
   actions: SetupActions,
   name: CredentialName,
-  { optional = false, forData = false }: { optional?: boolean; forData?: boolean } = {},
+  { optional = false }: { optional?: boolean } = {},
 ) {
-  const title =
-    forData || name === "tauric"
-      ? message("setup.tauricKey")
-      : message("setup.keyFor", { provider: PROVIDER_LABELS[name as HostedProvider] ?? name });
+  const title = message("setup.keyFor", { provider: PROVIDER_LABELS[name as HostedProvider] ?? name });
   const field = await ui.field({
     title,
     kind: "secret",
@@ -321,11 +317,8 @@ function serverSteps(ui: FormUI, actions: SetupActions, then: (model: string) =>
 export function firstRun(ui: FormUI, facts: SetupFacts, actions: SetupActions): Promise<string[]> {
   // What is known, with the keys saved on the way.
   const known: SetupFacts = { ...facts, keyFrom: { ...facts.keyFrom } };
-  const tauric: Step = async () => {
-    if (known.keyFrom.tauric !== undefined) return { done: [] };
-    const saved = await askKey(ui, actions, "tauric", { optional: true, forData: true });
-    return saved === BACK ? BACK : { done: [] };
-  };
+  // Market data needs no key here: once a model is set up, setup is done.
+  const tauric: Step = async () => ({ done: [] });
   const credentials =
     (provider: ProviderId): Step =>
     async () => {
@@ -403,10 +396,7 @@ export function loginFlow(ui: FormUI, facts: SetupFacts, actions: SetupActions):
       const saved = await askKey(ui, actions, chosen);
       if (saved === BACK) return BACK;
       if (saved === "empty") return { skip: key };
-      const said =
-        chosen === "tauric"
-          ? message("setup.tauricSaved")
-          : message("setup.connected", { provider: PROVIDER_LABELS[chosen] });
+      const said = message("setup.connected", { provider: PROVIDER_LABELS[chosen] });
       return { done: [said, ...envWins(chosen)] };
     };
     return key;

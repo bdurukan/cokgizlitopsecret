@@ -13,7 +13,6 @@ import { requestChars } from "../agents/budget.js";
 import { type AgentOutcome, type AgentSpec, cacheKeyOf, runAgent } from "../agents/index.js";
 import { ASKING, modeGuidance, NO_ONE_TO_ASK } from "../agents/prompts.js";
 import {
-  APP_NAME,
   addUsage,
   EVENT_SCHEMA_VERSION,
   type Event,
@@ -42,8 +41,6 @@ export type EngineOptions = {
   client: ModelClient;
   /** The model's route as a session remembers it. */
   route?: RouteName;
-  /** Whether a call for data no source here serves brings the one-time sign-up nudge (true unless set). */
-  signUpNudge?: boolean;
   registry: ToolRegistry;
   main: AgentSpec;
   /** The client's version, reported when the session starts. */
@@ -222,23 +219,6 @@ export class Engine {
     // Every run of the turn, the main agent's and its sub-agents', emits here; usage is the turn's total.
     const emitFor = (run: string, parent: string | undefined, event: Event) => {
       queue.push(envelope(event, run, parent));
-      // The first call in the session for data no source here offers brings the sign-up nudge, once.
-      if (
-        event.type === "tool.failed" &&
-        event.error.code === NOTICE.capabilityUnavailable &&
-        this.options.signUpNudge !== false &&
-        !this.nudged
-      ) {
-        this.nudged = true;
-        queue.push(
-          envelope({
-            type: "notice",
-            level: "info",
-            code: NOTICE.capabilityUnavailable,
-            text: message("data.signUp", { app: APP_NAME }),
-          }),
-        );
-      }
       if (event.type === "model.step.completed") {
         count(event.usage);
         if (event.setAside) count(event.setAside);
